@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 800" fill="none">
+  <rect width="600" height="800" fill="#EAE5E0"/>
+  <rect x="24" y="24" width="552" height="752" stroke="#8D8F7E" stroke-width="1" opacity="0.45"/>
+  <path d="M120 776V340C120 207.452 200.589 120 300 120C399.411 120 480 207.452 480 340V776" stroke="#8D8F7E" stroke-width="1.2" opacity="0.6"/>
+  <circle cx="300" cy="310" r="64" stroke="#8D8F7E" stroke-width="1.2" opacity="0.5"/>
+  <path d="M196 580C196 500 242 448 300 448C358 448 404 500 404 580" stroke="#8D8F7E" stroke-width="1.2" opacity="0.5"/>
+  <path d="M300 170L312 192L300 214L288 192Z" stroke="#8D8F7E" stroke-width="1" opacity="0.45"/>
+  <text x="300" y="675" text-anchor="middle" fill="#5F6153" font-family="Georgia, serif" font-size="22" font-style="italic" letter-spacing="3">Jasalu Rahman</text>
+  <text x="300" y="708" text-anchor="middle" fill="#8D8F7E" font-family="sans-serif" font-size="11" letter-spacing="4">GROOM PORTRAIT</text>
+</svg>
