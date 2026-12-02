@@ -41,8 +41,9 @@ export function Journey() {
   });
 
   const scrollYProgress = useSpring(rawScrollYProgress, {
-    stiffness: 120,
-    damping: 26,
+    stiffness: 420,
+    damping: 42,
+    mass: 0.3,
     restDelta: 0.001,
   });
 
@@ -145,7 +146,7 @@ export function Journey() {
       id="journey"
       ref={containerRef}
       aria-label="The Journey"
-      className="relative h-[500vh] w-full"
+      className="relative h-[260vh] w-full"
     >
       <div className="sticky top-0 h-[100dvh] w-full overflow-hidden bg-cream-100">
         {/* Scene 1–2 Dawn/Dusk Sky Gradient Backdrop */}
