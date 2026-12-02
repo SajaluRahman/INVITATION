@@ -104,7 +104,7 @@ export function Journey() {
   const revealY = useTransform(scrollYProgress, [0.82, 0.92], [24, 0]);
 
   // ── Scroll hint & progress indicator ──────────────────────────────
-  const scrollHintOpacity = useTransform(scrollYProgress, [0, 0.05], [1, 0]);
+  const scrollHintOpacity = useTransform(scrollYProgress, [0, 0.92, 0.99], [1, 1, 0]);
 
   if (prefersReducedMotion) {
     return (
@@ -505,30 +505,31 @@ export function Journey() {
           />
         </div>
 
-        {/* Initial Scroll Hint */}
+        {/* Persistent Scroll Hint until Journey finishes */}
         <motion.div
           style={{ opacity: scrollHintOpacity }}
-          className="pointer-events-none absolute bottom-8 inset-x-0 z-30 flex flex-col items-center text-cream-100"
+          className="pointer-events-none absolute bottom-20 inset-x-0 z-20 flex flex-col items-center"
         >
-          <span className="text-[10px] uppercase tracking-widest">
-            Scroll to enter
-          </span>
-          <motion.svg
-            width="16"
-            height="16"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className="mt-1.5"
-            animate={{ y: [0, 4, 0] }}
-            transition={{ duration: 1.8, repeat: Infinity, ease: "easeInOut" }}
-            aria-hidden="true"
-          >
-            <polyline points="6 9 12 15 18 9" />
-          </motion.svg>
+          <div className="inline-flex items-center gap-2 rounded-full border border-cream-100/25 bg-sage-900/55 px-4 py-1.5 text-cream-50 backdrop-blur-sm">
+            <span className="text-[10px] uppercase tracking-widest">
+              Scroll
+            </span>
+            <motion.svg
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.6"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              animate={{ y: [0, 3, 0] }}
+              transition={{ duration: 1.6, repeat: Infinity, ease: "easeInOut" }}
+              aria-hidden="true"
+            >
+              <polyline points="6 9 12 15 18 9" />
+            </motion.svg>
+          </div>
         </motion.div>
       </div>
     </section>
