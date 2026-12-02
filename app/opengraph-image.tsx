@@ -146,6 +146,8 @@ export default function OgImage() {
 
             <div
               style={{
+                display: "flex",
+                flexDirection: "column",
                 fontSize: 17,
                 letterSpacing: "0.14em",
                 textTransform: "uppercase",
@@ -153,9 +155,8 @@ export default function OgImage() {
                 lineHeight: 1.45,
               }}
             >
-              Alma Convention Center
-              <br />
-              Sulthan Bathery, Wayanad
+              <span>Alma Convention Center</span>
+              <span>Sulthan Bathery, Wayanad</span>
             </div>
           </div>
         </div>
