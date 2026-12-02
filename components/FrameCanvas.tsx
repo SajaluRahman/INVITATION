@@ -15,15 +15,34 @@ interface NetworkInformationLike {
   saveData?: boolean;
 }
 
+type DecodedFrame = ImageBitmap | HTMLImageElement;
+
 function getAdaptiveStride(): number {
-  if (typeof navigator === "undefined") return 1;
+  if (typeof navigator === "undefined") return 2;
   const nav = navigator as Navigator & { connection?: NetworkInformationLike };
   const conn = nav.connection;
-  if (!conn) return 1;
-  if (conn.saveData) return 3;
-  if (conn.effectiveType === "slow-2g" || conn.effectiveType === "2g") return 3;
-  if (conn.effectiveType === "3g") return 2;
-  return 1;
+  if (!conn) return 2;
+  if (conn.saveData) return 4;
+  if (conn.effectiveType === "slow-2g" || conn.effectiveType === "2g") return 4;
+  if (conn.effectiveType === "3g") return 3;
+  return 2; // 24fps-equivalent (~107 frames): 2x faster load & half memory, silky smooth
+}
+
+function isFrameReady(frame: DecodedFrame | null): frame is DecodedFrame {
+  if (!frame) return false;
+  if (typeof ImageBitmap !== "undefined" && frame instanceof ImageBitmap) {
+    return frame.width > 0 && frame.height > 0;
+  }
+  const img = frame as HTMLImageElement;
+  return img.complete && img.naturalWidth > 0;
+}
+
+function getFrameDimensions(frame: DecodedFrame): { w: number; h: number } {
+  if (typeof ImageBitmap !== "undefined" && frame instanceof ImageBitmap) {
+    return { w: frame.width, h: frame.height };
+  }
+  const img = frame as HTMLImageElement;
+  return { w: img.naturalWidth, h: img.naturalHeight };
 }
 
 export default function FrameCanvas({
@@ -33,40 +52,60 @@ export default function FrameCanvas({
   reducedMotion = false,
 }: FrameCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const imagesRef = useRef<(HTMLImageElement | null)[]>([]);
+  const ctxRef = useRef<CanvasRenderingContext2D | null>(null);
+  const decodedRef = useRef<(DecodedFrame | null)[]>([]);
   const currentFrameRef = useRef<number>(0);
   const lastDrawnFrameRef = useRef<number>(-1);
-  const rafRef = useRef<number | null>(null);
+  const sizeRef = useRef<{ w: number; h: number }>({ w: 0, h: 0 });
+
+  const syncCanvasSize = useCallback(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    const rect = canvas.getBoundingClientRect();
+    const targetW = Math.round(rect.width * dpr);
+    const targetH = Math.round(rect.height * dpr);
+
+    if (targetW > 0 && targetH > 0) {
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+      }
+      sizeRef.current = { w: targetW, h: targetH };
+    }
+    if (!ctxRef.current) {
+      ctxRef.current = canvas.getContext("2d", { alpha: false });
+    }
+  }, []);
 
   const drawFrame = useCallback(
     (index: number, force = false) => {
-      const canvas = canvasRef.current;
-      if (!canvas || frames.length === 0) return;
+      if (frames.length === 0) return;
+
+      if (sizeRef.current.w === 0 || sizeRef.current.h === 0 || !ctxRef.current) {
+        syncCanvasSize();
+      }
+
+      const ctx = ctxRef.current;
+      const { w: targetW, h: targetH } = sizeRef.current;
+      if (!ctx || targetW === 0 || targetH === 0) return;
 
       const safeIdx = Math.max(0, Math.min(frames.length - 1, index));
 
-      // Find nearest decoded frame (preferring exact, then searching outward)
       let resolvedIdx = -1;
-      const direct = imagesRef.current[safeIdx];
-      if (direct && direct.complete && direct.naturalWidth > 0) {
+      if (isFrameReady(decodedRef.current[safeIdx])) {
         resolvedIdx = safeIdx;
       } else {
         for (let offset = 1; offset < frames.length; offset++) {
           const back = safeIdx - offset;
-          if (back >= 0) {
-            const candidate = imagesRef.current[back];
-            if (candidate && candidate.complete && candidate.naturalWidth > 0) {
-              resolvedIdx = back;
-              break;
-            }
+          if (back >= 0 && isFrameReady(decodedRef.current[back])) {
+            resolvedIdx = back;
+            break;
           }
           const fwd = safeIdx + offset;
-          if (fwd < frames.length) {
-            const candidate = imagesRef.current[fwd];
-            if (candidate && candidate.complete && candidate.naturalWidth > 0) {
-              resolvedIdx = fwd;
-              break;
-            }
+          if (fwd < frames.length && isFrameReady(decodedRef.current[fwd])) {
+            resolvedIdx = fwd;
+            break;
           }
         }
       }
@@ -74,25 +113,13 @@ export default function FrameCanvas({
       if (resolvedIdx === -1) return;
       if (!force && lastDrawnFrameRef.current === resolvedIdx) return;
 
-      const img = imagesRef.current[resolvedIdx];
-      if (!img) return;
+      const frame = decodedRef.current[resolvedIdx];
+      if (!frame) return;
 
-      const ctx = canvas.getContext("2d", { alpha: false });
-      if (!ctx) return;
+      const { w: imgW, h: imgH } = getFrameDimensions(frame);
+      if (imgW === 0 || imgH === 0) return;
 
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-      const rect = canvas.getBoundingClientRect();
-      const targetW = Math.round(rect.width * dpr);
-      const targetH = Math.round(rect.height * dpr);
-
-      if (targetW === 0 || targetH === 0) return;
-
-      if (canvas.width !== targetW || canvas.height !== targetH) {
-        canvas.width = targetW;
-        canvas.height = targetH;
-      }
-
-      const imgAspect = img.naturalWidth / img.naturalHeight;
+      const imgAspect = imgW / imgH;
       const canvasAspect = targetW / targetH;
 
       let drawW = targetW;
@@ -110,14 +137,16 @@ export default function FrameCanvas({
         offsetY = (targetH - drawH) / 2;
       }
 
-      ctx.drawImage(img, offsetX, offsetY, drawW, drawH);
+      ctx.drawImage(frame, offsetX, offsetY, drawW, drawH);
       lastDrawnFrameRef.current = resolvedIdx;
     },
-    [frames.length]
+    [frames.length, syncCanvasSize]
   );
 
-  // Adaptive priority + batched preloading for smooth low-internet experience
+  // Preload & GPU-decode all adaptive-stride frames before unlocking playback
   useEffect(() => {
+    syncCanvasSize();
+
     if (frames.length === 0) {
       onLoadProgress(100, true);
       return;
@@ -125,7 +154,7 @@ export default function FrameCanvas({
 
     let cancelled = false;
     const total = frames.length;
-    imagesRef.current = new Array(total).fill(null);
+    decodedRef.current = new Array(total).fill(null);
 
     const stride = getAdaptiveStride();
     const targetIndices: number[] = [];
@@ -136,21 +165,8 @@ export default function FrameCanvas({
       targetIndices.push(total - 1);
     }
 
-    // Phase 1: ~20 evenly spaced keyframes so user can start fast on slow networks
-    const keyframeCount = Math.min(20, targetIndices.length);
-    const keyframeSet = new Set<number>();
-    for (let k = 0; k < keyframeCount; k++) {
-      const pos = Math.round(
-        (k / Math.max(1, keyframeCount - 1)) * (targetIndices.length - 1)
-      );
-      keyframeSet.add(targetIndices[pos]);
-    }
-
-    const phase1 = Array.from(keyframeSet);
-    const phase2 = targetIndices.filter((idx) => !keyframeSet.has(idx));
-
-    let phase1Done = 0;
-    let isReadySent = false;
+    let doneCount = 0;
+    const targetTotal = targetIndices.length;
 
     const loadSingle = (index: number): Promise<void> =>
       new Promise((resolve) => {
@@ -161,12 +177,18 @@ export default function FrameCanvas({
         const img = new window.Image();
         img.decoding = "async";
 
-        const finish = () => {
+        const storeFrame = (decoded: DecodedFrame) => {
           if (cancelled) {
+            if (
+              typeof ImageBitmap !== "undefined" &&
+              decoded instanceof ImageBitmap
+            ) {
+              decoded.close();
+            }
             resolve();
             return;
           }
-          imagesRef.current[index] = img;
+          decodedRef.current[index] = decoded;
           if (index === 0 || index === currentFrameRef.current) {
             drawFrame(currentFrameRef.current, true);
           }
@@ -174,79 +196,71 @@ export default function FrameCanvas({
         };
 
         img.onload = () => {
-          if (typeof img.decode === "function") {
-            img.decode().then(finish).catch(finish);
+          if (typeof createImageBitmap === "function") {
+            createImageBitmap(img)
+              .then(storeFrame)
+              .catch(() => storeFrame(img));
+          } else if (typeof img.decode === "function") {
+            img
+              .decode()
+              .then(() => storeFrame(img))
+              .catch(() => storeFrame(img));
           } else {
-            finish();
+            storeFrame(img);
           }
         };
-        img.onerror = finish;
+        img.onerror = () => resolve();
         img.src = frames[index];
       });
 
-    const runPool = async (
-      indices: number[],
-      concurrency: number,
-      onEach?: () => void
-    ) => {
+    (async () => {
+      // Paint frame 0 immediately
+      await loadSingle(0);
+      doneCount += 1;
+      if (!cancelled) {
+        onLoadProgress(
+          Math.round((doneCount / targetTotal) * 100),
+          doneCount >= targetTotal
+        );
+      }
+
+      const rest = targetIndices.filter((i) => i !== 0);
       let cursor = 0;
+      const concurrency = 8;
+
       const worker = async () => {
-        while (!cancelled && cursor < indices.length) {
-          const idx = indices[cursor++];
+        while (!cancelled && cursor < rest.length) {
+          const idx = rest[cursor++];
           await loadSingle(idx);
-          if (!cancelled && onEach) onEach();
+          if (!cancelled) {
+            doneCount += 1;
+            const pct = Math.round((doneCount / targetTotal) * 100);
+            onLoadProgress(pct, doneCount >= targetTotal);
+          }
         }
       };
+
       await Promise.all(
-        Array.from({ length: Math.min(concurrency, indices.length) }, worker)
+        Array.from({ length: Math.min(concurrency, rest.length) }, worker)
       );
-    };
 
-    (async () => {
-      // Load frame 0 first for instant first paint
-      if (phase1.includes(0)) {
-        await loadSingle(0);
-        phase1Done += 1;
-        if (!cancelled) {
-          onLoadProgress(
-            Math.round((phase1Done / phase1.length) * 100),
-            phase1Done >= phase1.length
-          );
-        }
-      }
-
-      const restPhase1 = phase1.filter((i) => i !== 0);
-      await runPool(restPhase1, 6, () => {
-        phase1Done += 1;
-        const pct = Math.round((phase1Done / phase1.length) * 100);
-        if (!isReadySent && phase1Done >= phase1.length) {
-          isReadySent = true;
-          onLoadProgress(100, true);
-        } else if (!isReadySent) {
-          onLoadProgress(pct, false);
-        }
-      });
-
-      if (!cancelled && !isReadySent) {
-        isReadySent = true;
+      if (!cancelled) {
         onLoadProgress(100, true);
-      }
-
-      // Stream remaining frames gently in the background
-      if (!cancelled && phase2.length > 0) {
-        await runPool(phase2, 4);
       }
     })();
 
     return () => {
       cancelled = true;
-      if (rafRef.current !== null) {
-        cancelAnimationFrame(rafRef.current);
-      }
+      decodedRef.current.forEach((f) => {
+        if (typeof ImageBitmap !== "undefined" && f instanceof ImageBitmap) {
+          f.close();
+        }
+      });
+      decodedRef.current = [];
     };
-  }, [frames, drawFrame, onLoadProgress]);
+  }, [frames, drawFrame, onLoadProgress, syncCanvasSize]);
 
-  // Coalesce redraws via requestAnimationFrame when progress changes
+  // Draw synchronously inside Framer Motion's frameloop tick (zero extra rAF delay)
   useMotionValueEvent(progress, "change", (latest) => {
     if (frames.length === 0) return;
     const clamped = Math.max(0, Math.min(1, latest));
@@ -254,22 +268,18 @@ export default function FrameCanvas({
       ? frames.length - 1
       : Math.round(clamped * (frames.length - 1));
     currentFrameRef.current = idx;
-
-    if (rafRef.current !== null) {
-      cancelAnimationFrame(rafRef.current);
-    }
-    rafRef.current = requestAnimationFrame(() => {
-      drawFrame(idx);
-      rafRef.current = null;
-    });
+    drawFrame(idx);
   });
 
-  // Redraw on viewport resize
+  // Recalculate canvas size and redraw on viewport resize
   useEffect(() => {
-    const onResize = () => drawFrame(currentFrameRef.current, true);
+    const onResize = () => {
+      syncCanvasSize();
+      drawFrame(currentFrameRef.current, true);
+    };
     window.addEventListener("resize", onResize, { passive: true });
     return () => window.removeEventListener("resize", onResize);
-  }, [drawFrame]);
+  }, [drawFrame, syncCanvasSize]);
 
   return (
     <canvas
