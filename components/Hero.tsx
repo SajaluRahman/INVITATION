@@ -133,7 +133,7 @@ export default function Hero({ frames, playDurationSeconds = 5 }: HeroProps) {
               exit={{ opacity: 0 }}
               transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
               aria-label="Scroll down to continue"
-              className="absolute bottom-7 inset-x-0 z-20 mx-auto flex w-fit min-h-[44px] flex-col items-center justify-center px-5 py-2 text-black/85 hover:text-black transition-colors"
+              className="absolute bottom-20 inset-x-0 z-20 mx-auto flex w-fit min-h-[44px] flex-col items-center justify-center px-5 py-2 text-black/85 hover:text-black transition-colors"
             >
               <span className="text-[10px] font-medium uppercase tracking-[0.26em]">
                 Scroll down
@@ -173,7 +173,7 @@ export default function Hero({ frames, playDurationSeconds = 5 }: HeroProps) {
               exit={{ opacity: 0 }}
               transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
               aria-label="Scroll down to continue"
-              className="absolute bottom-7 inset-x-0 z-20 mx-auto flex w-fit min-h-[44px] flex-col items-center justify-center px-5 py-2 text-black/85 hover:text-black transition-colors"
+              className="absolute bottom-20 inset-x-0 z-20 mx-auto flex w-fit min-h-[44px] flex-col items-center justify-center px-5 py-2 text-black/85 hover:text-black transition-colors"
             >
               <span className="text-[10px] font-medium uppercase tracking-[0.26em]">
                 Scroll down
