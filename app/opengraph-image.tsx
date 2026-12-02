@@ -46,7 +46,6 @@ export default function OgImage() {
             padding: "36px 48px",
           }}
         >
-          {/* Left: Couple Keepsake Photo */}
           <div
             style={{
               display: "flex",
@@ -72,7 +71,6 @@ export default function OgImage() {
             />
           </div>
 
-          {/* Right: Wedding Details */}
           <div
             style={{
               display: "flex",
@@ -85,6 +83,7 @@ export default function OgImage() {
           >
             <div
               style={{
+                display: "flex",
                 fontSize: 16,
                 letterSpacing: "0.32em",
                 textTransform: "uppercase",
@@ -97,6 +96,7 @@ export default function OgImage() {
 
             <div
               style={{
+                display: "flex",
                 fontSize: 66,
                 fontFamily: "Georgia, serif",
                 color: "#35372E",
@@ -104,11 +104,12 @@ export default function OgImage() {
                 marginBottom: 18,
               }}
             >
-              Jasalu &amp; Rinsa
+              {"Jasalu & Rinsa"}
             </div>
 
             <div
               style={{
+                display: "flex",
                 width: 96,
                 height: 1.5,
                 backgroundColor: "#8D8F7E",
@@ -126,21 +127,23 @@ export default function OgImage() {
             >
               <div
                 style={{
+                  display: "flex",
                   fontSize: 20,
                   color: "#494B40",
                   letterSpacing: "0.06em",
                 }}
               >
-                NIKKAH · Sat, 26 Dec 2026 · 4:00 PM
+                {"NIKKAH · Sat, 26 Dec 2026 · 4:00 PM"}
               </div>
               <div
                 style={{
+                  display: "flex",
                   fontSize: 20,
                   color: "#494B40",
                   letterSpacing: "0.06em",
                 }}
               >
-                WEDDING · Sun, 27 Dec 2026 · 6:00 PM
+                {"WEDDING · Sun, 27 Dec 2026 · 6:00 PM"}
               </div>
             </div>
 
