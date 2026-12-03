@@ -51,6 +51,7 @@ export default function Hero({ frames, playDurationSeconds = 5 }: HeroProps) {
   );
 
   const handleTap = useCallback(() => {
+    window.dispatchEvent(new Event("wedding:start-music"));
     if (status === "playing") return;
 
     if (prefersReducedMotion || frames.length <= 1) {
